@@ -1,0 +1,28 @@
+# config.toml
+
+[model]
+ai_base_url = "https://api.deepseek.com"
+api_key = "your_ds_api_key"
+model_name = "deepseek-chat"
+
+embedding_base_url = "http://localhost:11434/v1"
+embedding_model_name = "nomic-embed-text"
+embedding_api_key = "ollama"
+
+
+[search]
+tavily_api_key = "your_tavily_api_key"
+mcp_server_url = "http://localhost:3000/mcp"
+
+[langsmith]
+langchain_tracing_v2 = true
+langchain_api_key = "your_langchain_api_key"
+langchain_project = "devmate"
+
+[skills]
+skills_dir = ".skills"
+
+[agent]
+recursion_limit = 30
+model_retry_attempts = 2
+model_retry_backoff_seconds = 1.0

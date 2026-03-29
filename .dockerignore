@@ -1,0 +1,14 @@
+.git
+.gitignore
+.venv
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.idea/
+.cursor/
+.vectorstore/
+.skills/
+generated/
+MCP-Server/node_modules/
+uv.exe

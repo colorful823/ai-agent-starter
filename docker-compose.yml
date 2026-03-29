@@ -1,0 +1,55 @@
+services:
+  mcp-server:
+    image: docker.m.daocloud.io/library/node:20-bookworm-slim
+    working_dir: /app/MCP-Server
+    command: sh -lc "npm config set registry https://registry.npmmirror.com && npm ci && npm start"
+    env_file:
+      - ./MCP-Server/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/app
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  vectorstore:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    command: >
+      bash -lc "socat TCP-LISTEN:11434,fork,reuseaddr TCP:host.docker.internal:11434
+      & sleep infinity"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal
+      no_proxy: localhost,127.0.0.1,host.docker.internal
+    volumes:
+      - ./:/app
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    command: >
+      bash -lc "socat TCP-LISTEN:11434,fork,reuseaddr TCP:host.docker.internal:11434
+      & sleep infinity"
+    # Share mcp-server network namespace so existing config.toml value
+    # mcp_server_url=http://localhost:3000/mcp continues to work unchanged.
+    network_mode: "service:mcp-server"
+    environment:
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal
+      no_proxy: localhost,127.0.0.1,host.docker.internal
+    volumes:
+      - ./:/app
+    depends_on:
+      mcp-server:
+        condition: service_started
+      vectorstore:
+        condition: service_started
+    stdin_open: true
+    tty: true

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #2c5530 0%, #4a7c59 100%);
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+        }
+        
+        .header-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+        
+        .search-section {
+            background: #f8f9fa;
+            padding: 2rem 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .search-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        input, select, button {
+            padding: 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        button {
+            background: #4a7c59;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: 600;
+        }
+        
+        button:hover {
+            background: #2c5530;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+            padding: 2rem 0;
+            min-height: 600px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .trails-list {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .trails-header {
+            background: #4a7c59;
+            color: white;
+            padding: 1rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .trails-container {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .trail-card {
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .trail-card:hover {
+            background: #f8f9fa;
+        }
+        
+        .trail-card.active {
+            background: #e8f5e9;
+            border-left: 4px solid #4a7c59;
+        }
+        
+        .trail-name {
+            font-weight: 600;
+            color: #2c5530;
+            margin-bottom: 0.5rem;
+        }
+        
+        .trail-meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 0.5rem;
+        }
+        
+        .difficulty {
+            padding: 0.2rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .difficulty.easy {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .difficulty.moderate {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .difficulty.hard {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .map-container {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            height: 600px;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #6c757d;
+        }
+        
+        .error {
+            color: #dc3545;
+            padding: 1rem;
+            background: #f8d7da;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+        
+        footer {
+            background: #343a40;
+            color: white;
+            text-align: center;
+            padding: 2rem 0;
+            margin-top: 2rem;
+        }
+        
+        .api-info {
+            background: #e9ecef;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 2rem;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>Hiking Route Explorer</h1>
+            <p class="subtitle">Discover and explore nearby hiking trails with interactive maps and detailed information</p>
+        </div>
+    </header>
+    
+    <section class="search-section">
+        <div class="container">
+            <form id="searchForm" class="search-form">
+                <div class="form-group">
+                    <label for="latitude">Latitude</label>
+                    <input type="number" id="latitude" step="any" placeholder="40.7128" value="40.7128">
+                </div>
+                
+                <div class="form-group">
+                    <label for="longitude">Longitude</label>
+                    <input type="number" id="longitude" step="any" placeholder="-74.0060" value="-74.0060">
+                </div>
+                
+                <div class="form-group">
+                    <label for="radius">Search Radius (km)</label>
+                    <input type="number" id="radius" min="1" max="100" value="20">
+                </div>
+                
+                <div class="form-group">
+                    <label for="difficulty">Difficulty</label>
+                    <select id="difficulty">
+                        <option value="">All Difficulties</option>
+                        <option value="easy">Easy</option>
+                        <option value="moderate">Moderate</option>
+                        <option value="hard">Hard</option>
+                        <option value="expert">Expert</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit">Search Trails</button>
+                </div>
+            </form>
+        </div>
+    </section>
+    
+    <main class="container">
+        <div class="main-content">
+            <div class="trails-list">
+                <div class="trails-header">
+                    Nearby Hiking Trails
+                    <span id="trailCount">(0 found)</span>
+                </div>
+                <div class="trails-container" id="trailsContainer">
+                    <div class="loading">Search for trails to see results...</div>
+                </div>
+            </div>
+            
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <div class="api-info">
+            <strong>API Endpoints:</strong><br>
+            • GET /api/trails/ - List all trails<br>
+            • GET /api/trails/search?lat=...&lon=... - Search trails near location<br>
+            • GET /api/trails/{id} - Get specific trail details<br>
+            • GET /health - Health check<br>
+            • GET /map - Interactive trail map
+        </div>
+    </main>
+    
+    <footer>
+        <div class="container">
+            <p>Hiking Route Explorer &copy; 2024</p>
+            <p>Built with FastAPI and Leaflet</p>
+        </div>
+    </footer>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    <script>
+        // Initialize map
+        const map = L.map('map').setView([40.7128, -74.0060], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        let markers = [];
+        let selectedTrailId = null;
+        
+        // Form submission
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const lat = parseFloat(document.getElementById('latitude').value);
+            const lon = parseFloat(document.getElementById('longitude').value);
+            const radius = parseFloat(document.getElementById('radius').value);
+            const difficulty = document.getElementById('difficulty').value;
+            
+            // Update map view
+            map.setView([lat, lon], 12);
+            
+            // Clear existing markers
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            // Show loading
+            document.getElementById('trailsContainer').innerHTML = '<div class="loading">Searching for trails...</div>';
+            
+            try {
+                // Build query parameters
+                let url = `/api/trails/search?lat=${lat}&lon=${lon}&radius=${radius}`;
+                if (difficulty) {
+                    url += `&difficulty=${difficulty}`;
+                }
+                
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.status}`);
+                }
+                
+                const trails = await response.json();
+                displayTrails(trails);
+                updateTrailCount(trails.length);
+                
+                // Add markers to map
+                trails.forEach(trail => {
+                    const marker = L.marker([trail.latitude, trail.longitude])
+                        .addTo(map)
+                        .bindPopup(`
+                            <b>${trail.name}</b><br>
+                            Difficulty: ${trail.difficulty}<br>
+                            Length: ${trail.length_km} km<br>
+                            ${trail.description || ''}
+                        `);
+                    
+                    marker.trailId = trail.id;
+                    markers.push(marker);
+                    
+                    // Click marker to select trail
+                    marker.on('click', () => {
+                        selectTrail(trail.id);
+                    });
+                });
+                
+            } catch (error) {
+                document.getElementById('trailsContainer').innerHTML = `
+                    <div class="error">
+                        Error loading trails: ${error.message}
+                    </div>
+                `;
+                updateTrailCount(0);
+            }
+        });
+        
+        function displayTrails(trails) {
+            const container = document.getElementById('trailsContainer');
+            
+            if (trails.length === 0) {
+                container.innerHTML = '<div class="loading">No trails found in this area</div>';
+                return;
+            }
+            
+            container.innerHTML = trails.map(trail => `
+                <div class="trail-card ${selectedTrailId === trail.id ? 'active' : ''}" 
+                     data-trail-id="${trail.id}"
+                     onclick="selectTrail('${trail.id}')">
+                    <div class="trail-name">${trail.name}</div>
+                    <div class="trail-meta">
+                        <span class="difficulty ${trail.difficulty}">${trail.difficulty}</span>
+                        <span>${trail.length_km} km</span>
+                        ${trail.distance_km ? `<span>${trail.distance_km} km away</span>` : ''}
+                    </div>
+                    <div>${trail.description || ''}</div>
+                </div>
+            `).join('');
+        }
+        
+        function selectTrail(trailId) {
+            selectedTrailId = trailId;
+            
+            // Update UI
+            document.querySelectorAll('.trail-card').forEach(card => {
+                card.classList.remove('active');
+                if (card.dataset.trailId === trailId) {
+                    card.classList.add('active');
+                }
+            });
+            
+            // Find and open marker popup
+            markers.forEach(marker => {
+                if (marker.trailId === trailId) {
+                    marker.openPopup();
+                    map.setView(marker.getLatLng(), 13);
+                }
+            });
+        }
+        
+        function updateTrailCount(count) {
+            document.getElementById('trailCount').textContent = `(${count} found)`;
+        }
+        
+        // Initial search on page load
+        document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+        
+        // Geolocation button
+        const geolocateButton = document.createElement('button');
+        geolocateButton.textContent = 'Use My Location';
+        geolocateButton.type = 'button';
+        geolocateButton.style.marginTop = '10px';
+        geolocateButton.style.background = '#007bff';
+        geolocateButton.onclick = () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        document.getElementById('latitude').value = position.coords.latitude.toFixed(6);
+                        document.getElementById('longitude').value = position.coords.longitude.toFixed(6);
+                        document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+                    },
+                    error => {
+                        alert('Unable to get your location: ' + error.message);
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by your browser');
+            }
+        };
+        
+        document.querySelector('.search-form').appendChild(geolocateButton);
+    </script>
+</body>
+</html>

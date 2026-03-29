@@ -1,0 +1,24 @@
+﻿# Python 虚拟环境
+.venv/
+venv/
+ENV/
+
+# Node.js 依赖
+node_modules/
+npm-debug.log
+yarn-debug.log
+
+# PyCharm 配置
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 日志
+__pycache__/
+*.py[cod]
+*.log
